@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTI Group Email Signature Generator</title>
+<style>
+  :root{
+    --gti-blue:#0072BC; --gti-cyan:#00A3E0; --ink:#1a1f24; --muted:#5b6670;
+    --line:#e3e8ec; --bg:#f4f7f9; --card:#ffffff; --ok:#1e9e42; --warn:#b35b00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Calibri,"Segoe UI",Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 26px;display:flex;align-items:center;gap:14px}
+  header .sub{font-size:13px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:26px;display:grid;grid-template-columns:380px 1fr;gap:26px;align-items:start}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+  .card h2{margin:0 0 4px;font-size:15px;letter-spacing:.4px;text-transform:uppercase;color:var(--gti-blue)}
+  .card .hint{margin:0 0 18px;font-size:13px;color:var(--muted)}
+  label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--ink)}
+  input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--gti-cyan);outline-offset:0;border-color:var(--gti-cyan)}
+  .loading{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+  .preview-shell{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .preview-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line)}
+  .preview-bar h2{margin:0;font-size:15px;letter-spacing:.4px;text-transform:uppercase;color:var(--gti-blue)}
+  .device{display:flex;gap:6px}
+  .device button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:var(--muted);font-family:inherit}
+  .device button.active{background:var(--gti-blue);border-color:var(--gti-blue);color:#fff}
+  .stage{padding:30px 24px;background:#fbfcfd;display:flex;justify-content:center}
+  #frame{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px;width:640px;transition:width .2s ease}
+  #frame.mobile{width:360px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px;border-top:1px solid var(--line)}
+  .btn{border:0;border-radius:8px;padding:11px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn.primary{background:var(--gti-blue);color:#fff}
+  .btn.ghost{background:#eef3f6;color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .toast{font-size:13px;color:var(--ok);align-self:center;font-weight:600;opacity:0;transition:opacity .2s}
+  .toast.show{opacity:1}
+  details{border-top:1px solid var(--line)}
+  details summary{padding:14px 20px;cursor:pointer;font-size:14px;font-weight:600;color:var(--gti-blue);list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"+ ";font-weight:700}
+  details[open] summary::before{content:"\2212 "}
+  .steps{padding:0 20px 18px;font-size:13.5px;line-height:1.65;color:var(--muted)}
+  .steps b{color:var(--ink)}
+  .steps ol{margin:6px 0 14px;padding-left:20px}
+  .steps ol:last-child{margin-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo-header.png" alt="GTI Group" style="height:36px;width:auto;">
+  <span class="sub">Email Signature Generator</span>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Your details</h2>
+    <p class="hint">Fill in your details and the signature updates live.</p>
+
+    <label for="sbu">Subsidiary</label>
+    <select id="sbu"></select>
+
+    <label for="name">Full name</label>
+    <input id="name" type="text" placeholder="Adedoyin Adelakun" autocomplete="name">
+
+    <label for="title">Job title</label>
+    <input id="title" type="text" placeholder="MD, GTI Asset Management and Trust Limited">
+
+    <label for="phone">Phone</label>
+    <input id="phone" type="text" placeholder="+234 803 506 9092">
+
+    <label for="email">Email <span style="font-weight:400;color:var(--muted)">(for records only)</span></label>
+    <input id="email" type="email" placeholder="name@gti.com.ng">
+  </div>
+
+  <div class="preview-shell">
+    <div class="preview-bar">
+      <h2>Live preview</h2>
+      <div class="device">
+        <button id="dDesk" class="active" onclick="setDevice('desktop')">Desktop</button>
+        <button id="dMob" onclick="setDevice('mobile')">Mobile</button>
+      </div>
+    </div>
+    <div class="stage"><div id="frame"><div class="loading">Loading signature config...</div></div></div>
+    <div class="actions">
+      <button class="btn primary" onclick="copySignature()">Copy signature</button>
+      <button class="btn ghost" onclick="copyHtml()">Copy HTML code</button>
+      <span id="toast" class="toast">Copied</span>
+    </div>
+    <details>
+      <summary>How to install it</summary>
+      <div class="steps">
+        <b>Private Email (privateemail.com webmail)</b>
+        <ol>
+          <li>Click <b>Copy HTML code</b> above.</li>
+          <li>Log in to webmail and click the Settings icon at the top right.</li>
+          <li>Go to Mail then Signatures, then Add new signature or Edit existing.</li>
+          <li>In the signature editor, click the <b>Source code</b> button (looks like &lt;&gt;).</li>
+          <li>Paste the copied code into the source code box and click Ok. Save.</li>
+        </ol>
+        <b>Outlook (new, web, and classic desktop)</b>
+        <ol>
+          <li>Click <b>Copy signature</b> above.</li>
+          <li>New or web Outlook: Settings then Mail then Compose and reply then Email signature.</li>
+          <li>Classic desktop: File then Options then Mail then Signatures, then create a new one.</li>
+          <li>Click into the signature box and paste. Save.</li>
+        </ol>
+        <b>Apple Mail</b>
+        <ol>
+          <li>Click <b>Copy signature</b> above.</li>
+          <li>Mail then Settings then Signatures, create one and click into the box and paste.</li>
+          <li>If the formatting drops, untick "Always match my default message font".</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+/* ── Static config ──────────────────────────────────────────────────────── */
+const SUPABASE_URL  = "https://jbzzcelxtgbovfoudife.supabase.co";
+const SUPABASE_KEY  = "sb_publishable_lsR2mdutYHU-uVQzkE5NNA_NE78HPSO";
+const NETLIFY_URL = window.location.origin;
+const SURVEY_URL    = NETLIFY_URL + "/survey.html";
+
+const SBU_KEYS = ["group","asset","capital","securities","mfb"];
+const SBU_NAMES = {
+  group:"GTI Group", asset:"GTI Asset Management",
+  capital:"GTI Capital", securities:"GTI Securities", mfb:"GTI Microfinance Bank"
+};
+const SOCIAL_ORDER = ["linkedin","facebook","instagram","x"];
+const STARS = [
+  {key:"1",rating:1,label:"Very poor"},{key:"2",rating:2,label:"Poor"},
+  {key:"3",rating:3,label:"Average"},{key:"4",rating:4,label:"Good"},
+  {key:"5",rating:5,label:"Excellent"}
+];
+
+/* ── Runtime state ──────────────────────────────────────────────────────── */
+let dbConfig = null; // loaded from Supabase
+
+/* ── Load config from Supabase ──────────────────────────────────────────── */
+async function loadConfig(){
+  try{
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/signature_config?select=*`,
+      { headers:{ "apikey":SUPABASE_KEY, "Authorization":`Bearer ${SUPABASE_KEY}` } }
+    );
+    const rows = await r.json();
+    // Build a keyed map from the rows
+    const map = {};
+    rows.forEach(row => { map[row.sbu_key] = row; });
+    dbConfig = map;
+  } catch(e){
+    console.warn("Config load failed, using fallback", e);
+    dbConfig = {};
+  }
+  populateSbus();
+  render();
+}
+
+/* ── Helpers ────────────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const esc = s => (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+function getSbuConfig(key){
+  const row = dbConfig?.[key] || {};
+  const name = SBU_NAMES[key] || key;
+  // Banner image from Supabase Storage or local fallback
+  const bannerUrl = row.banner_url || `${NETLIFY_URL}/assets/banner-${key}.png`;
+  const bannerLink = row.banner_link || row.website_url || NETLIFY_URL;
+  const logoUrl = row.logo_url || `${NETLIFY_URL}/assets/logo-${key}.png`;
+  const websiteUrl = row.website_url || (key==="mfb"?"https://saha.ng":"https://www.gti.com.ng");
+  const websiteDisplay = row.website_display || (key==="mfb"?"saha.ng":"www.gti.com.ng");
+  const social = {
+    linkedin:  row.linkedin  || (key==="mfb"?"https://www.linkedin.com/company/sahabygti/":"https://www.linkedin.com/company/gtifinance/"),
+    facebook:  row.facebook  || (key==="mfb"?null:"https://www.facebook.com/thegtifinance"),
+    instagram: row.instagram || (key==="mfb"?"https://www.instagram.com/sahabygti_/":"https://www.instagram.com/gtifinance/"),
+    x:         row.x         || (key==="mfb"?"https://x.com/sahabygti":"https://x.com/gtifinance"),
+    youtube:   null,
+  };
+  const disclaimer = row.disclaimer || "";
+  return { name, bannerUrl, bannerLink, logoUrl, websiteUrl, websiteDisplay, social, disclaimer };
+}
+
+function populateSbus(){
+  const sel = $("sbu");
+  sel.innerHTML = "";
+  SBU_KEYS.forEach(k=>{
+    const o = document.createElement("option");
+    o.value=k; o.textContent=SBU_NAMES[k]; sel.appendChild(o);
+  });
+}
+
+function state(){
+  return {
+    sbu:$("sbu").value,
+    name:$("name").value.trim()||"Your Name",
+    title:$("title").value.trim()||"Your Job Title",
+    phone:$("phone").value.trim(),
+    email:$("email").value.trim()
+  };
+}
+
+/* ── Phone formatter ────────────────────────────────────────────────────── */
+function formatPhone(raw){
+  // Strip everything except digits and leading +
+  const clean = raw.replace(/[^\d+]/g,"");
+  if(!clean) return "";
+  // Nigerian numbers: +234 XXX XXX XXXX
+  const m = clean.match(/^(\+234)(\d{3})(\d{3})(\d{4})$/);
+  if(m) return `${m[1]} ${m[2]} ${m[3]} ${m[4]}`;
+  // If already has spaces or non-standard, return as typed
+  return raw.trim();
+}
+
+/* ── Signature builder ──────────────────────────────────────────────────── */
+let currentHtml = "";
+function buildSignature(s){
+  const cfg = getSbuConfig(s.sbu);
+  const phone = formatPhone(s.phone);
+
+  const phoneRow = phone
+    ? `<div class="sig-phone" style="font-size:14px;line-height:21px;color:#444444;padding-top:2px;font-family:Calibri,Arial,Helvetica,sans-serif;">${esc(phone)}</div>` : "";
+
+  const starsHtml = STARS.map(st=>{
+    const href=`${NETLIFY_URL}/survey.html?rating=${st.rating}&label=${encodeURIComponent(st.label)}&staff=${encodeURIComponent(s.name)}&sbu=${encodeURIComponent(cfg.name)}`;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;" title="${st.label}"><img src="${NETLIFY_URL}/assets/star-${st.key}.png" width="20" height="20" alt="${st.label}" style="width:20px;height:20px;border:0;display:inline-block;margin:0 2px;"></a>`;
+  }).join("");
+
+  const socialHtml = SOCIAL_ORDER.filter(k=>cfg.social[k]).map(k=>
+    `<a href="${cfg.social[k]}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="${NETLIFY_URL}/assets/social-${k}.png" width="24" height="24" alt="${k}" style="width:24px;height:24px;border:0;display:inline-block;margin-left:6px;"></a>`
+  ).join("");
+
+  return `<style>
+  @media only screen and (max-width:600px){
+    .sig-name{font-size:20px!important;line-height:26px!important}
+    .sig-title{font-size:13px!important}
+    .sig-phone{font-size:13px!important}
+    .sig-identity{width:100%!important}
+    .sig-identity .sig-text{display:block!important;width:100%!important}
+    .sig-identity .sig-logo-cell{display:block!important;width:100%!important;text-align:left!important;padding-top:12px!important}
+    .sig-footer .sig-web{display:block!important;width:100%!important;padding-bottom:8px!important}
+    .sig-footer .sig-stars{display:block!important;width:100%!important;text-align:left!important;padding-bottom:8px!important}
+    .sig-footer .sig-socials{display:block!important;width:100%!important;text-align:left!important}
+    .sig-socials a img{margin-left:0!important;margin-right:6px!important}
+  }
+</style>
+<table border="0" cellpadding="0" cellspacing="0" role="presentation" width="600" style="width:100%;max-width:600px;border-collapse:collapse;font-family:Calibri,Arial,Helvetica,sans-serif;color:#222222;">
+  <tr><td style="padding:0 0 14px 0;">
+    <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%" class="sig-identity" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td class="sig-text" style="vertical-align:top;font-family:Calibri,Arial,Helvetica,sans-serif;">
+          <div class="sig-name" style="font-size:25px;line-height:30px;color:#1a1a1a;font-weight:normal;font-family:Calibri,Arial,Helvetica,sans-serif;">${esc(s.name)}</div>
+          <div class="sig-title" style="font-size:14px;line-height:21px;color:#444444;padding-top:5px;font-family:Calibri,Arial,Helvetica,sans-serif;">${esc(s.title)}</div>
+          ${phoneRow}
+        </td>
+        <td class="sig-logo-cell" style="vertical-align:top;text-align:right;width:150px;">
+          <img src="${cfg.logoUrl}" width="140" alt="${esc(cfg.name)}" style="width:140px;max-width:140px;height:auto;border:0;display:inline-block;">
+        </td>
+      </tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding:0 0 14px 0;">
+    <a href="${cfg.bannerLink}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;"><img src="${cfg.bannerUrl}" width="600" alt="" style="width:100%;max-width:600px;height:auto;border:0;display:block;"></a>
+  </td></tr>
+  <tr><td style="padding-top:8px;">
+    <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%" class="sig-footer" style="width:100%;border-collapse:collapse;">
+      <tr>
+        <td class="sig-web" style="vertical-align:middle;font-family:Calibri,Arial,Helvetica,sans-serif;font-size:13px;white-space:nowrap;padding-right:8px;">
+          <a href="${cfg.websiteUrl}" target="_blank" rel="noopener noreferrer" style="color:#222222;text-decoration:none;">${esc(cfg.websiteDisplay)}</a>
+        </td>
+        <td class="sig-stars" style="vertical-align:middle;text-align:center;font-family:Calibri,Arial,Helvetica,sans-serif;font-size:11px;color:#333333;padding:0 4px;">
+          Tell us how we did with one click<br>
+          <span style="display:inline-block;padding-top:4px;line-height:0;white-space:nowrap;">${starsHtml}</span>
+        </td>
+        <td class="sig-socials" style="vertical-align:middle;text-align:right;white-space:nowrap;">${socialHtml}</td>
+      </tr>
+    </table>
+  </td></tr>${cfg.disclaimer ? `
+  <tr><td style="padding-top:10px;border-top:1px solid #e8e8e8;margin-top:10px;">
+    <div style="font-size:10px;line-height:1.5;color:#999999;font-family:Calibri,Arial,Helvetica,sans-serif;">${esc(cfg.disclaimer)}</div>
+  </td></tr>` : ""}
+</table>`;
+}
+
+function render(){
+  if(!dbConfig){ $("frame").innerHTML='<div class="loading">Loading...</div>'; return; }
+  currentHtml = buildSignature(state());
+  $("frame").innerHTML = currentHtml;
+}
+
+function setDevice(d){
+  $("frame").classList.toggle("mobile",d==="mobile");
+  $("dDesk").classList.toggle("active",d==="desktop");
+  $("dMob").classList.toggle("active",d==="mobile");
+}
+
+/* ── Copy ───────────────────────────────────────────────────────────────── */
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+
+async function copySignature(){
+  logAudit();
+  try{
+    const blobHtml=new Blob([currentHtml],{type:"text/html"});
+    const blobText=new Blob([$("frame").innerText],{type:"text/plain"});
+    await navigator.clipboard.write([new ClipboardItem({"text/html":blobHtml,"text/plain":blobText})]);
+    toast("Signature copied");
+  }catch(e){
+    const r=document.createRange(); r.selectNode($("frame"));
+    const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    document.execCommand("copy"); sel.removeAllRanges();
+    toast("Signature copied");
+  }
+}
+async function copyHtml(){
+  try{ await navigator.clipboard.writeText(currentHtml); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=currentHtml; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast("HTML code copied");
+}
+
+/* ── Audit log ──────────────────────────────────────────────────────────── */
+function logAudit(){
+  const s=state();
+  fetch(`${SUPABASE_URL}/rest/v1/signature_audit`,{
+    method:"POST",
+    headers:{
+      "apikey":SUPABASE_KEY,"Authorization":`Bearer ${SUPABASE_KEY}`,
+      "Content-Type":"application/json","Prefer":"return=minimal"
+    },
+    body:JSON.stringify({name:s.name,title:s.title,sbu:SBU_NAMES[s.sbu],email:s.email,phone:s.phone})
+  }).catch(()=>{});
+}
+
+/* ── Init ───────────────────────────────────────────────────────────────── */
+["sbu","name","title","phone","email"].forEach(id=>{ const el=$(id); if(el) el.addEventListener("input",render); });
+loadConfig();
+</script>
+</body>
+</html>
